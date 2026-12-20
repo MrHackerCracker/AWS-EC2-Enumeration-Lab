@@ -229,7 +229,7 @@ export LAB_SECRET_KEY="$(python3 -c 'import secrets; print(secrets.token_hex(32)
 From the project root, with the virtual environment active:
 
 ```bash
-python3 lab.py            # or: sudo ./venv/bin/python lab.py   (see section 5.2, option A)
+python3 lab.py
 ```
 
 Expected output:
