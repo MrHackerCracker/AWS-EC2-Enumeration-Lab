@@ -28,9 +28,8 @@ The lab has two phases, a web dashboard that ties them together, and five flags 
 10. [Resetting, stopping and cleaning up](#10-resetting-stopping-and-cleaning-up)
 11. [Running the pieces separately (development)](#11-running-the-pieces-separately-development)
 12. [Troubleshooting](#12-troubleshooting)
-13. [Publishing your own copy to GitHub](#13-publishing-your-own-copy-to-github)
-14. [FAQ](#14-faq)
-15. [Disclaimer and license](#15-disclaimer-and-license)
+13. [FAQ](#13-faq)
+14. [Disclaimer and license](#14-disclaimer)
 
 ---
 
@@ -306,7 +305,7 @@ Terminal tips:
 
 ```bash
 deactivate                    # leave the virtual environment
-cd .. && rm -rf <your-repo-name>
+cd .. && rm -rf AWS-EC2-Enumeration-Lab
 ```
 
 ---
@@ -317,7 +316,7 @@ Handy while hacking on the lab. Note that these paths **bypass the dashboard's f
 
 ```bash
 # Phase 1 only (both services, from the phase1 folder)
-cd phase1 && python3 run.py            # add sudo if IMDS_PORT is 80
+cd phase1 && python3 run.py
 
 # Phase 2 only (the simulated shell)
 cd phase2 && python3 aws_simulation_lab_1.py
@@ -352,63 +351,7 @@ Still stuck? Open an issue and include your OS, Python version (`python3 --versi
 
 ---
 
-## 13. Publishing your own copy to GitHub
-
-If you fork or publish this lab, read this first.
-
-### 13.1 The answers live in the source
-
-The flags, fake credentials and vulnerable code paths are **plain text in the repository**, so anyone who can read the code can spoil the lab. Before you publish:
-
-- Prefer a **private** repository if you are using this for a class, a workshop or a paid course.
-- If the repo must be public, change every flag to a value of your own and regenerate `config/flags.json`. Changing flags on a public fork also lets you detect copied answers.
-- Delete the "what's actually going on" spoiler section in `phase1/README.md` and the placeholder `phase1/PLACE_YOUR_FILES_HERE.txt`, or move them to a separate branch for instructors.
-- Keep Phase 1's `README.md` challenge text vague if you want players to discover things themselves.
-
-### 13.2 Recommended `.gitignore`
-
-```gitignore
-# Python
-__pycache__/
-*.pyc
-venv/
-.venv/
-
-# Lab runtime data (accounts, progress, simulated listeners)
-dashboard/lab.db
-phase2/broker.db
-phase2/broker.db-shm
-phase2/broker.db-wal
-
-# Editors / OS
-.vscode/
-.idea/
-.DS_Store
-```
-
-### 13.3 First push
-
-```bash
-git init
-git add .
-git commit -m "Initial commit: cloud pentest lab"
-git branch -M main
-git remote add origin https://github.com/<your-username>/<your-repo-name>.git
-git push -u origin main
-```
-
-Before pushing, run `git status` and confirm that no `.db` files, virtual environments or personal notes are staged.
-
-### 13.4 Suggested repository settings
-
-- Add topics such as `cloud-security`, `pentesting`, `aws`, `ctf`, `ssrf`, `lab`.
-- Add a `LICENSE` file (MIT is a common choice for educational labs).
-- Turn on Issues so learners can report setup problems.
-- Add a short note at the top of the repo description: "Local lab. All data fabricated. No real AWS involved."
-
----
-
-## 14. FAQ
+## 13. FAQ
 
 **Does this need an AWS account or internet access?**
 No. Everything runs locally. The only network traffic is between your browser, your proxy and the lab's own processes on your machine.
@@ -430,8 +373,6 @@ In `dashboard/lab.db` (accounts and captured flags). Simulated Phase 2 state is 
 
 ---
 
-## 15. Disclaimer and license
+## 14. Disclaimer
 
 This project is for **education and authorized security training only**. The authors are not responsible for misuse. All systems, names, IDs, keys and vulnerabilities in the lab are fictional.
-
-License: add your chosen license here (for example, MIT).
