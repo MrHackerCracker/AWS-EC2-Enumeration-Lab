@@ -1,0 +1,23 @@
+{
+  "_instructions": "Each entry is the SHA-256 hash of the real flag string, not the flag itself. To change a flag, hash the new value with: python3 -c \"import hashlib,sys; print(hashlib.sha256(sys.argv[1].encode()).hexdigest())\" 'FLAG{your-flag}' and paste the result into the matching sha256 field.",
+  "flag_1": {
+    "label": "Flag 1",
+    "sha256": "4a93a70f1a647c8c0d7b9f4cdc9e956d53225f0be9bb46ca74696374b15d723e"
+  },
+  "flag_2": {
+    "label": "Flag 2",
+    "sha256": "b9caf7a943fa1ebad8b4e4c0907cdc1769b5fd2d812b4187a5b83d90cb900c87"
+  },
+  "flag_3": {
+    "label": "Flag 3",
+    "sha256": "1568e0bb384e794e15cb8d16c9302cc06e2200492e0554d03ccd5fb876d6d349"
+  },
+  "flag_4": {
+    "label": "Flag 4",
+    "sha256": "83d6fe27b5f2202fea00fefb485728a24a7b20b80defc99c092243ead6b3d348"
+  },
+  "flag_5": {
+    "label": "Flag 5",
+    "sha256": "c5d6a899b8cd593367e8e0e364cbff07f85dab7e42b363c9c03350b818e08cf6"
+  }
+}

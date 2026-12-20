@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloud Pentest Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+{% if phase2_unlocked %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.css">
+{% endif %}
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <div class="lab-title">Cloud Pentest Lab</div>
+    <div class="topbar-right">
+      <span>{{ username }}</span>
+      <form method="post" action="{{ url_for('lab_reset') }}" onsubmit="return confirm('Reset all progress for this account?');" style="display:inline;">
+        <button type="submit" class="btn-ghost btn" style="padding:4px 10px; font-size:0.8rem;">Reset progress</button>
+      </form>
+      <a href="{{ url_for('logout') }}">Log out</a>
+    </div>
+  </div>
+</header>
+
+<main class="dashboard-main wrap">
+
+  {% if lab_complete %}
+  <div class="complete-banner">All {{ total_flags }} flags captured. Lab complete.</div>
+  {% endif %}
+
+  <section class="panel">
+    <h2>Phase 1 — target environment</h2>
+    <div class="status-row">
+      <div>
+        <span class="status-dot {% if phase1_running %}live{% endif %}" id="status-dot"></span>
+        <span id="status-text">{{ 'Running' if phase1_running else 'Stopped' }}</span>
+      </div>
+      <div>
+        <button class="btn" id="start-btn" onclick="startLab()" {% if phase1_running %}disabled{% endif %}>Start lab</button>
+        <button class="btn btn-ghost" id="stop-btn" onclick="stopLab()" {% if not phase1_running %}disabled{% endif %}>Stop lab</button>
+      </div>
+    </div>
+    <p class="target-link mono" style="margin-top:14px;">
+      Target: <a class="target-link" href="{{ phase1_target_url }}" target="_blank">{{ phase1_target_url }}</a>
+      — point Burp at your browser and start browsing it.
+    </p>
+  </section>
+
+  <section class="panel">
+    <h2>Flags</h2>
+    <ul class="flag-list">
+      {% for f in flags %}
+      <li class="flag-row {% if f.solved %}solved{% elif f.active %}active{% else %}locked{% endif %}">
+        <span class="flag-badge">{% if f.solved %}✓{% else %}{{ f.number }}{% endif %}</span>
+        <span class="flag-label">{{ f.label }}</span>
+        <span class="flag-state">
+          {% if f.solved %}solved{% elif f.active %}in progress{% else %}locked{% endif %}
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
+
+    {% if not lab_complete %}
+    <form class="flag-submit" id="flag-form">
+      <input type="text" id="flag-input" class="mono" placeholder="FLAG{...}" autocomplete="off">
+      <button type="submit" class="btn">Submit flag {{ current_flag }}</button>
+    </form>
+    <div id="flag-feedback"></div>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="status-row" style="margin-bottom: 14px;">
+      <h2 style="margin: 0;">Phase 2 — terminal</h2>
+      {% if phase2_unlocked %}
+      <a class="btn btn-ghost" href="{{ url_for('phase2_terminal') }}" target="_blank" rel="noopener noreferrer" style="padding: 6px 12px; font-size: 0.85rem;">
+        Big screen ↗
+      </a>
+      {% endif %}
+    </div>
+    {% if phase2_unlocked %}
+      <div id="terminal-container"></div>
+      <p class="terminal-hint">Credentials from flag 1 are what this terminal's AWS CLI expects. Type <span class="mono">exit</span> to end the session; closing this tab also ends it.</p>
+    {% else %}
+      <div class="locked-panel">Solve flag 1 to unlock the terminal.</div>
+    {% endif %}
+  </section>
+
+</main>
+
+<script>
+function startLab() {
+  fetch("{{ url_for('lab_start') }}", {method: "POST"})
+    .then(r => r.json())
+    .then(data => {
+      document.getElementById('status-text').textContent = data.running ? 'Running' : 'Stopped';
+      document.getElementById('status-dot').classList.toggle('live', data.running);
+      document.getElementById('start-btn').disabled = data.running;
+      document.getElementById('stop-btn').disabled = !data.running;
+      if (!data.ok) alert(data.message);
+    });
+}
+
+function stopLab() {
+  fetch("{{ url_for('lab_stop') }}", {method: "POST"})
+    .then(r => r.json())
+    .then(data => {
+      document.getElementById('status-text').textContent = data.running ? 'Running' : 'Stopped';
+      document.getElementById('status-dot').classList.toggle('live', data.running);
+      document.getElementById('start-btn').disabled = data.running;
+      document.getElementById('stop-btn').disabled = !data.running;
+    });
+}
+
+const flagForm = document.getElementById('flag-form');
+if (flagForm) {
+  flagForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    const input = document.getElementById('flag-input');
+    const feedback = document.getElementById('flag-feedback');
+    fetch("{{ url_for('submit_flag') }}", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({flag: input.value})
+    })
+    .then(r => r.json())
+    .then(data => {
+      feedback.className = data.ok ? 'ok' : 'bad';
+      feedback.textContent = data.message;
+      if (data.ok) {
+        setTimeout(() => location.reload(), 900);
+      }
+    });
+  });
+}
+</script>
+
+{% if phase2_unlocked %}
+<script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.js"></script>
+<script>
+(() => {
+  if (window.__dashTermMounted) return;
+  window.__dashTermMounted = true;
+
+  const termContainer = document.getElementById('terminal-container');
+  if (!termContainer || typeof Terminal === 'undefined') return;
+
+  termContainer.innerHTML = '';
+  const term = new Terminal({
+    cursorBlink: true,
+    fontFamily: "'JetBrains Mono', monospace",
+    fontSize: 14,
+    theme: { background: "#05070a", foreground: "#d7dee5" }
+  });
+  term.open(termContainer);
+
+  const protocol = location.protocol === 'https:' ? 'wss' : 'ws';
+  const socket = new WebSocket(`${protocol}://${location.host}/ws/terminal`);
+
+  function estimateSizeAndResize() {
+    const rect = termContainer.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const cols = Math.max(40, Math.floor((rect.width - 16) / 8.5));
+    const rows = Math.max(12, Math.floor((rect.height - 16) / 18));
+    term.resize(cols, rows);
+    if (socket.readyState === WebSocket.OPEN) {
+      socket.send(JSON.stringify({ type: "resize", cols: term.cols, rows: term.rows }));
+    }
+  }
+
+  socket.addEventListener('open', estimateSizeAndResize);
+  socket.addEventListener('message', (event) => term.write(event.data));
+  socket.addEventListener('close', () => term.write('\r\n[session ended]\r\n'));
+  window.addEventListener('resize', estimateSizeAndResize);
+  term.onData(data => {
+    if (socket.readyState === WebSocket.OPEN) socket.send(data);
+  });
+})();
+</script>
+{% endif %}
+</body>
+</html>

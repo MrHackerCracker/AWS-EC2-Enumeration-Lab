@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 2 Terminal -- Cloud Pentest Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+{% if phase2_unlocked %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.css">
+{% endif %}
+</head>
+<body class="fullscreen-term-page">
+  <header class="topbar">
+    <div class="wrap topbar-inner" style="max-width: none;">
+      <div class="lab-title">Phase 2 Terminal <span class="mono">// {{ username }}</span></div>
+      <div class="topbar-right">
+        <a href="{{ url_for('dashboard_home') }}">Back to dashboard</a>
+      </div>
+    </div>
+  </header>
+
+  {% if phase2_unlocked %}
+  <div id="terminal-fullscreen"></div>
+  <script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.js"></script>
+  <script>
+    (() => {
+      if (window.__fullTermMounted) return;
+      window.__fullTermMounted = true;
+
+      const termEl = document.getElementById('terminal-fullscreen');
+      if (!termEl || typeof Terminal === 'undefined') return;
+
+      termEl.innerHTML = '';
+      const term = new Terminal({
+        cursorBlink: true,
+        fontFamily: "'JetBrains Mono', monospace",
+        fontSize: 15,
+        theme: { background: "#05070a", foreground: "#d7dee5" }
+      });
+      term.open(termEl);
+
+      const protocol = location.protocol === 'https:' ? 'wss' : 'ws';
+      const socket = new WebSocket(`${protocol}://${location.host}/ws/terminal`);
+
+      function estimateSizeAndResize() {
+        const rect = termEl.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const rowEl = termEl.querySelector('.xterm-rows > div');
+        const measuredRowHeight = rowEl ? rowEl.getBoundingClientRect().height : 0;
+        const lineHeight = measuredRowHeight > 8 ? measuredRowHeight : 20;
+        const charWidth = 9;
+        const usableWidth = Math.max(100, rect.width - 24);
+        const usableHeight = Math.max(100, rect.height - 28);
+        const cols = Math.max(40, Math.floor(usableWidth / charWidth));
+        const rows = Math.max(8, Math.floor(usableHeight / lineHeight));
+        term.resize(cols, rows);
+        if (socket.readyState === WebSocket.OPEN) {
+          socket.send(JSON.stringify({ type: "resize", cols: term.cols, rows: term.rows }));
+        }
+      }
+
+      socket.addEventListener('open', estimateSizeAndResize);
+      socket.addEventListener('message', (event) => term.write(event.data));
+      socket.addEventListener('close', () => term.write('\r\n[session ended]\r\n'));
+      window.addEventListener('resize', estimateSizeAndResize);
+      term.onData(data => {
+        if (socket.readyState === WebSocket.OPEN) socket.send(data);
+      });
+    })();
+  </script>
+  {% else %}
+  <div class="locked-panel" style="padding: 48px;">Solve flag 1 to unlock the terminal.</div>
+  {% endif %}
+</body>
+</html>
