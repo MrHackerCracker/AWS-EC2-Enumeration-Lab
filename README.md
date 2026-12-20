@@ -29,7 +29,7 @@ The lab has two phases, a web dashboard that ties them together, and five flags 
 11. [Running the pieces separately (development)](#11-running-the-pieces-separately-development)
 12. [Troubleshooting](#12-troubleshooting)
 13. [FAQ](#13-faq)
-14. [Disclaimer and license](#14-disclaimer)
+14. [Disclaimer](#14-disclaimer)
 
 ---
 
