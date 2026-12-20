@@ -102,8 +102,8 @@ cloud-pentest-lab/
 ### 4.1 Clone the repository
 
 ```bash
-git clone https://github.com/<your-username>/<your-repo-name>.git
-cd <your-repo-name>
+git clone https://github.com/MrHackerCracker/AWS-EC2-Enumeration-Lab
+cd AWS-EC2-Enumeration-Lab
 ```
 
 ### 4.2 Create a virtual environment
@@ -111,8 +111,8 @@ cd <your-repo-name>
 Using a virtual environment keeps the lab's dependencies away from your system Python.
 
 ```bash
-python3 -m venv venv
-source venv/bin/activate
+python3 -m venv aws_lab
+source aws_lab/bin/activate
 ```
 
 On Debian/Ubuntu, if the command fails, install the venv module first:
@@ -138,22 +138,13 @@ python3 -c "import flask, flask_sock, requests, werkzeug, jmespath; print('depen
 
 You should see `dependencies OK`.
 
-You can also check that the Phase 2 simulation starts on its own:
-
-```bash
-cd phase2
-python3 aws_simulation_lab_1.py
-```
-
-You should get a shell prompt (`analyst@thecyberhub:~$`). Type `exit` to leave, then `cd ..` to go back to the project root.
-
 ---
 
 ## 5. Network setup (metadata address and port 80)
 
 Phase 1 includes a mock version of the EC2 instance metadata service. To behave like the real thing it is meant to answer on the well-known link-local address **`169.254.169.254`**, port **80**. There are two small pieces of host setup: the address, and port 80.
 
-### 5.1 Add the metadata address to your loopback interface
+### Add the metadata address to your loopback interface
 
 **Linux**
 
@@ -182,55 +173,6 @@ To remove it later:
 sudo ip addr del 169.254.169.254/32 dev lo      # Linux
 sudo ifconfig lo0 -alias 169.254.169.254        # macOS
 ```
-
-### 5.2 Make port 80 available to the mock metadata service
-
-Port 80 is a privileged port, and the dashboard starts Phase 1 as a normal child process of whoever ran `lab.py`. Pick **one** of these options.
-
-#### Option A: run the lab as root (simplest)
-
-```bash
-sudo ./venv/bin/python lab.py
-```
-
-Use the full path to the venv's Python, because plain `sudo python3` would use the system interpreter and miss your installed packages. Downsides: files the lab creates (`dashboard/lab.db`, `phase2/broker.db`) end up owned by root. If you later run without `sudo`, fix ownership with `sudo chown -R $USER:$USER .`.
-
-#### Option B: keep the lab unprivileged and redirect port 80 (Linux)
-
-1. Change the metadata port in `phase1/config.py`:
-
-   ```python
-   IMDS_PORT = 1338    # was 80
-   ```
-
-2. Redirect traffic aimed at the metadata address on port 80 to that port:
-
-   ```bash
-   sudo iptables -t nat -A OUTPUT -d 169.254.169.254 -p tcp --dport 80 -j REDIRECT --to-ports 1338
-   ```
-
-3. Run the lab normally without sudo: `python3 lab.py`.
-
-To remove the rule later:
-
-```bash
-sudo iptables -t nat -D OUTPUT -d 169.254.169.254 -p tcp --dport 80 -j REDIRECT --to-ports 1338
-```
-
-The rule is lost on reboot unless you persist it (for example with `iptables-persistent`). On systems that use `nftables` only, translate the rule accordingly.
-
-#### Option C: allow Python to bind low ports (Linux, use with care)
-
-```bash
-sudo setcap 'cap_net_bind_service=+ep' "$(readlink -f ./venv/bin/python3)"
-```
-
-This lets that specific interpreter bind ports below 1024 for every program that uses it. It is acceptable inside a throwaway VM. Prefer Option A or B on a daily-driver machine.
-
-#### macOS note
-
-On recent macOS versions, binding port 80 as a normal user is allowed on some releases, but not reliably. If `Start lab` fails with a permission error, use Option A.
-
 ---
 
 ## 6. Configuration
